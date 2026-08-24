@@ -1422,7 +1422,7 @@ function computeDamage(opts) {
       mult *= 1.2; notes.push(`${atkItem} (+20%, type ${move.type}).`);
     }
     const gemType = GEM_ITEMS[atkItemEn];
-    if (gemType && gemType === move.type) { mult *= 1.3; notes.push(`${atkItem} (+30%, type ${gemType}, consommée après usage).`); }
+    if (gemType && gemType === move.type) { mult *= 1.5; notes.push(`${atkItem} (+50%, type ${gemType}, consommée après usage).`); }
   }
 
   // Coups multiples (Poing Furie, Sheauriken, Double Pied, Triple Pied, etc.) :
