@@ -74,6 +74,7 @@ let activeChainIndex = null; // index du tour actuellement affiché en détail
 // ---------- Liaison avec le calculateur (calc.html) ----------
 const TRAINER_LINK_KEY = "rnb_selected_trainer_idx";
 const TEAM_LINK_KEY = "rnb_selected_team_v1";
+const CHAIN_LINK_KEY = "rnb_chain_v1";
 
 function saveTeamLink() {
   localStorage.setItem(TEAM_LINK_KEY, JSON.stringify([...selectedTeam]));
@@ -88,6 +89,23 @@ function loadTeamFromLink() {
   }
 }
 
+// Sauvegarde la chaîne de face à face (section 3) pour qu'elle survive à un
+// changement de page (retour depuis calc.html) sans tout refaire.
+function saveChainLink() {
+  localStorage.setItem(CHAIN_LINK_KEY, JSON.stringify({ chain, activeChainIndex }));
+}
+
+function loadChainFromLink() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHAIN_LINK_KEY) || "null");
+    chain = Array.isArray(saved?.chain) ? saved.chain : [];
+    activeChainIndex = Number.isInteger(saved?.activeChainIndex) ? saved.activeChainIndex : null;
+  } catch {
+    chain = [];
+    activeChainIndex = null;
+  }
+}
+
 // Restaure le combat et l'équipe déjà choisis (ex: retour depuis calc.html) sans rien réinitialiser.
 function initTrainerFromLink() {
   const raw = localStorage.getItem(TRAINER_LINK_KEY);
@@ -96,8 +114,7 @@ function initTrainerFromLink() {
   currentTrainer = TRAINERS[idx];
   currentTrainerIdx = idx;
   loadTeamFromLink();
-  chain = [];
-  activeChainIndex = null;
+  loadChainFromLink();
   renderTrainer(currentTrainer);
   renderTeamSelect();
   renderFaceoff();
@@ -116,6 +133,7 @@ function selectTrainer(idx, fromSync) {
     localStorage.setItem(TRAINER_LINK_KEY, String(idx));
   }
   saveTeamLink();
+  saveChainLink();
   renderTrainer(currentTrainer);
   renderTeamSelect();
   renderFaceoff();
@@ -386,6 +404,7 @@ faceoffView.addEventListener("click", (e) => {
   if (addPill) {
     chain.push({ oppIdx: parseInt(addPill.dataset.idx, 10), teammate: null });
     activeChainIndex = chain.length - 1;
+    saveChainLink();
     renderFaceoff();
     return;
   }
@@ -395,18 +414,21 @@ faceoffView.addEventListener("click", (e) => {
     chain.splice(i, 1);
     if (activeChainIndex === i) activeChainIndex = null;
     else if (activeChainIndex !== null && activeChainIndex > i) activeChainIndex--;
+    saveChainLink();
     renderFaceoff();
     return;
   }
   const node = e.target.closest(".chain-node");
   if (node) {
     activeChainIndex = parseInt(node.dataset.chainIdx, 10);
+    saveChainLink();
     renderFaceoff();
     return;
   }
   if (e.target.closest("#chain-clear")) {
     chain = [];
     activeChainIndex = null;
+    saveChainLink();
     renderFaceoff();
   }
 });
@@ -415,6 +437,7 @@ faceoffView.addEventListener("change", (e) => {
   const select = e.target.closest(".chain-teammate-select");
   if (!select || activeChainIndex === null) return;
   chain[activeChainIndex].teammate = select.value || null;
+  saveChainLink();
   renderFaceoff();
 });
 
