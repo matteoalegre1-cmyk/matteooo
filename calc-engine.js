@@ -329,7 +329,7 @@ const MULTI_HIT_MOVES = {
   "Furie": { min: 2, max: 5 },
   "Dard-Nuée": { min: 2, max: 5 },
   "Balle Graine": { min: 2, max: 5 },
-  "Stalactite": { min: 2, max: 5 },
+  "Stalagtite": { min: 2, max: 5 },
   "Charge Os": { min: 2, max: 5 },
   "Torgnoles": { min: 2, max: 5 },
   "Poing Comète": { min: 2, max: 5 },
