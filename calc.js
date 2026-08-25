@@ -128,17 +128,35 @@ function weatherSpeedAbilityMult(mon) {
   return 1;
 }
 
+// Vent Arrière (Tailwind) : double la Vitesse du camp concerné. "side" ici
+// désigne le panneau UI (Attaquant/Défenseur), comme les cases à cocher.
+function tailwindSpeedMult(side) {
+  const active = side === "attacker" ? state.field.tailwindAttacker : side === "defender" ? state.field.tailwindDefender : false;
+  return active ? 2 : 1;
+}
+
 // Valeur affichée d'une stat : applique le stage de combat, puis, pour la
-// Vitesse, l'effet du statut (Paralysie / Pied Véloce) et des talents
-// boostés par la météo, puis le boost passif de météo (Sable/Neige) sur la
-// Défense concernée.
-function displayStat(mon, key, stats) {
+// Vitesse, l'effet du statut (Paralysie / Pied Véloce), des talents boostés
+// par la météo et du Vent Arrière, puis le boost passif de météo
+// (Sable/Neige) sur la Défense concernée.
+function displayStat(mon, key, stats, side) {
   if (!stats) return "—";
   if (key === "hp") return stats.hp;
   let v = applyStage(stats[key], mon.stages[key] || 0);
-  if (key === "spe") v = Math.floor(v * statusSpeedMult(mon) * weatherSpeedAbilityMult(mon));
+  if (key === "spe") v = Math.floor(v * statusSpeedMult(mon) * weatherSpeedAbilityMult(mon) * tailwindSpeedMult(side));
   v = Math.floor(v * weatherStatMult(mon, key));
   return v;
+}
+
+// Texte affiché dans la grille de stats : stat de base (IV/EV/nature, avant
+// stage et effets de terrain), puis "→ stat modifiée" si un effet (stage,
+// statut, talent, météo, Vent Arrière...) change réellement la valeur.
+function statDisplayText(mon, key, stats, side) {
+  if (!stats) return "—";
+  const base = stats[key];
+  if (key === "hp") return `${base}`;
+  const modified = displayStat(mon, key, stats, side);
+  return modified !== base ? `${base} → ${modified}` : `${base}`;
 }
 
 function blankSlot() {
@@ -209,17 +227,17 @@ function stageSelectHtml(mon, side, key) {
 
 function statGrid(mon, side, stats) {
   const rows = ["hp", "atk", "def", "spa", "spd", "spe"].map(k => {
-    let display = displayStat(mon, k, stats);
+    let display = statDisplayText(mon, k, stats, side);
     const stageCell = k === "hp" ? `<div></div>` : stageSelectHtml(mon, side, k);
     return `
     <div class="stat-label">${STAT_LABELS[k]}</div>
     <input type="number" min="0" max="31" class="calc-iv" data-side="${side}" data-stat="${k}" value="${mon.ivs[k]}">
     <input type="number" min="0" max="252" step="4" class="calc-ev" data-side="${side}" data-stat="${k}" value="${mon.evs[k]}">
     ${stageCell}
-    <div class="stat-computed" id="stat-computed-${side}-${k}">${display}</div>`;
+    <div class="stat-computed" id="stat-computed-${side}-${k}" title="Stat de base → stat modifiée (stage, statut, talent, météo, Vent Arrière...)">${display}</div>`;
   }).join("");
   return `<div class="calc-stat-grid">
-    <div></div><div class="stat-head">IV</div><div class="stat-head">EV</div><div class="stat-head">Mod.</div><div class="stat-head">Val.</div>
+    <div></div><div class="stat-head">IV</div><div class="stat-head">EV</div><div class="stat-head">Mod.</div><div class="stat-head">Base → Modifiée</div>
     ${rows}
   </div>`;
 }
@@ -714,7 +732,7 @@ document.addEventListener("input", (e) => {
     const stats = getResolvedStats(mon);
     if (stats) {
       const cell = document.getElementById(`stat-computed-${side}-${stat}`);
-      if (cell) cell.textContent = displayStat(mon, stat, stats);
+      if (cell) cell.textContent = statDisplayText(mon, stat, stats, side);
       if (stat === "hp") updateHpPct(side);
     }
     updateAllSlotBadges();
@@ -766,7 +784,7 @@ function refreshStatCells(side) {
   const stats = getResolvedStats(state[side]);
   for (const k of Object.keys(STAT_LABELS)) {
     const cell = document.getElementById(`stat-computed-${side}-${k}`);
-    if (cell) cell.textContent = displayStat(state[side], k, stats);
+    if (cell) cell.textContent = statDisplayText(state[side], k, stats, side);
   }
 }
 
@@ -822,8 +840,8 @@ document.addEventListener("change", (e) => {
   if (t.id === "field-lightscreen") { state.field.lightscreen = t.checked; updateAllSlotBadges(); renderResult(); return; }
   if (t.id === "field-auroraveil") { state.field.auroraveil = t.checked; updateAllSlotBadges(); renderResult(); return; }
   if (t.id === "field-multi") { state.field.multiTarget = t.checked; updateAllSlotBadges(); renderResult(); return; }
-  if (t.id === "field-tailwind-atk") { state.field.tailwindAttacker = t.checked; updateAllSlotBadges(); renderResult(); return; }
-  if (t.id === "field-tailwind-def") { state.field.tailwindDefender = t.checked; updateAllSlotBadges(); renderResult(); return; }
+  if (t.id === "field-tailwind-atk") { state.field.tailwindAttacker = t.checked; refreshStatCells("attacker"); updateAllSlotBadges(); renderResult(); return; }
+  if (t.id === "field-tailwind-def") { state.field.tailwindDefender = t.checked; refreshStatCells("defender"); updateAllSlotBadges(); renderResult(); return; }
 });
 
 document.addEventListener("click", (e) => {
@@ -1081,7 +1099,7 @@ function renderMyBoxGrid() {
   const defResolved = findSpeciesByLooseName(state.defender.species);
   const defMonForCalc = defResolved ? Object.assign({}, state.defender, { species: defResolved }) : null;
   const defStats = defMonForCalc ? computeStats(defMonForCalc) : null;
-  const defSpe = defStats ? displayStat(state.defender, "spe", defStats) : null;
+  const defSpe = defStats ? displayStat(state.defender, "spe", defStats, "defender") : null;
   const defMoveNames = defMonForCalc ? movesetArr("def").map(s => s.name).filter(Boolean) : [];
 
   myBoxEl.innerHTML = roster.map(name => {

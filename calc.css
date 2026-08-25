@@ -47,7 +47,7 @@
 
 .calc-stat-grid {
   display: grid;
-  grid-template-columns: 24px 1fr 1fr 46px 1fr;
+  grid-template-columns: 24px 1fr 1fr 46px 1.7fr;
   gap: 2px 4px;
   align-items: center;
   font-size: 10.5px;
@@ -55,7 +55,7 @@
 .calc-stat-grid .stat-label { color: var(--muted); font-weight: 700; text-align: right; padding-right: 2px; }
 .calc-stat-grid .stat-head { color: var(--muted); text-align: center; font-size: 9.5px; }
 .calc-stat-grid input, .calc-stat-grid select { width: 100%; padding: 2px 3px; font-size: 10.5px; text-align: center; }
-.calc-stat-grid .stat-computed { text-align: center; font-weight: 700; color: var(--text); }
+.calc-stat-grid .stat-computed { text-align: center; font-weight: 700; color: var(--text); font-size: 9.5px; white-space: nowrap; }
 
 .calc-checks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; margin-top: 2px; }
 .calc-checks label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
