@@ -161,7 +161,7 @@ const state = {
   defMoveset: [blankSlot(), blankSlot(), blankSlot(), blankSlot()],
   atkActiveSlot: 0,
   defActiveSlot: 0,
-  field: { weather: "none", terrain: "none", reflect: false, lightscreen: false, auroraveil: false, crit: false, multiTarget: false },
+  field: { weather: "none", terrain: "none", reflect: false, lightscreen: false, auroraveil: false, crit: false, multiTarget: false, tailwindAttacker: false, tailwindDefender: false },
 };
 
 function movesetArr(ms) { return ms === "atk" ? state.atkMoveset : state.defMoveset; }
@@ -345,11 +345,16 @@ function buildComputeOpts(ms, slot) {
   const dSpecies = findSpeciesByLooseName(defMon.species);
   if (!aSpecies || !dSpecies) return null;
   if (!findMoveByLooseName(slot.name)) return null;
+  // Vent Arrière est saisi par panneau UI (Attaquant/Défenseur), pas par rôle
+  // atk/def dynamique : on le retraduit ici en atkTailwind/defTailwind selon
+  // le sens de calcul (ms) avant de le transmettre au moteur.
+  const atkTailwind = ms === "atk" ? state.field.tailwindAttacker : state.field.tailwindDefender;
+  const defTailwind = ms === "atk" ? state.field.tailwindDefender : state.field.tailwindAttacker;
   return {
     attacker: Object.assign({}, atkMon, { species: aSpecies }),
     defender: Object.assign({}, defMon, { species: dSpecies }),
     move: resolveSlotMove(slot),
-    field: Object.assign({}, state.field, { crit: !!slot.crit }),
+    field: Object.assign({}, state.field, { crit: !!slot.crit, atkTailwind, defTailwind }),
   };
 }
 
@@ -511,6 +516,47 @@ function renderMovesetForm(ms) {
     <p class="sub" style="margin:4px 0 0">% = dégâts min–max infligés (% des PV max de l'autre Pokémon). Le rond à gauche choisit la capacité détaillée dans les résultats.</p>`;
 }
 
+// ---------- Défauts de terrain/météo par lieu ----------
+// Certains combats de dresseurs ont une météo/terrain permanent documenté
+// dans "Changements de mécaniques.docx" (section "Météo hors combat" et
+// "Autres Effets Uniques"). On applique ces défauts automatiquement quand un
+// combat correspondant est sélectionné, sans écraser un réglage que
+// l'utilisateur aurait changé manuellement pour un autre combat sans défaut
+// particulier (on ne réinitialise que ce qu'on a nous-même auto-appliqué).
+let autoFieldKeys = [];
+let autoFieldNote = "";
+const AUTO_FIELD_RESET_VALUES = { weather: "none", auroraveil: false, tailwindDefender: false };
+
+function locationDefaultNoteHtml() {
+  return autoFieldNote ? `<p class="sub calc-field-auto-note">${autoFieldNote}</p>` : "";
+}
+
+function applyLocationDefaults(trainer) {
+  autoFieldKeys.forEach(k => { state.field[k] = AUTO_FIELD_RESET_VALUES[k]; });
+  autoFieldKeys = [];
+  autoFieldNote = "";
+  if (!trainer) return;
+  const name = trainer.name || "";
+  const loc = trainer.location || "";
+  // Mt. Pyre (sommet) : Vent Arrière permanent contre le joueur, donc actif
+  // côté dresseur adverse (= Défenseur dans le calculateur).
+  if (/Mt\.?\s*Pyre/i.test(name)) {
+    state.field.tailwindDefender = true;
+    autoFieldKeys.push("tailwindDefender");
+    autoFieldNote = "Défaut de terrain (Mt. Pyre) : Vent Arrière permanent côté adverse.";
+  } else if (loc === "Seafloor Cavern") {
+    // Voile Aurore posée pour l'adversaire (peut être retirée via Anti-Brume).
+    state.field.auroraveil = true;
+    autoFieldKeys.push("auroraveil");
+    autoFieldNote = "Défaut de terrain (Seafloor Cavern) : Voile Aurore posée pour l'adversaire.";
+  } else if (loc === "Sootopolis Gym") {
+    // Grêle permanente dans le sous-sol de l'arène.
+    state.field.weather = "neige";
+    autoFieldKeys.push("weather");
+    autoFieldNote = "Défaut de terrain (Sootopolis Gym) : Grêle permanente.";
+  }
+}
+
 function renderFieldForm() {
   const el = document.getElementById("field-form");
   const f = state.field;
@@ -541,7 +587,10 @@ function renderFieldForm() {
       <label><input type="checkbox" id="field-lightscreen" ${f.lightscreen ? "checked" : ""}> Mur Lumière</label>
       <label><input type="checkbox" id="field-auroraveil" ${f.auroraveil ? "checked" : ""}> Voile Aurore</label>
       <label><input type="checkbox" id="field-multi" ${f.multiTarget ? "checked" : ""}> Cible multiple (combat double)</label>
+      <label><input type="checkbox" id="field-tailwind-atk" ${f.tailwindAttacker ? "checked" : ""}> Vent Arrière (camp Attaquant)</label>
+      <label><input type="checkbox" id="field-tailwind-def" ${f.tailwindDefender ? "checked" : ""}> Vent Arrière (camp Défenseur)</label>
     </div>
+    ${locationDefaultNoteHtml()}
   `;
 }
 
@@ -773,6 +822,8 @@ document.addEventListener("change", (e) => {
   if (t.id === "field-lightscreen") { state.field.lightscreen = t.checked; updateAllSlotBadges(); renderResult(); return; }
   if (t.id === "field-auroraveil") { state.field.auroraveil = t.checked; updateAllSlotBadges(); renderResult(); return; }
   if (t.id === "field-multi") { state.field.multiTarget = t.checked; updateAllSlotBadges(); renderResult(); return; }
+  if (t.id === "field-tailwind-atk") { state.field.tailwindAttacker = t.checked; updateAllSlotBadges(); renderResult(); return; }
+  if (t.id === "field-tailwind-def") { state.field.tailwindDefender = t.checked; updateAllSlotBadges(); renderResult(); return; }
 });
 
 document.addEventListener("click", (e) => {
@@ -1152,6 +1203,10 @@ function selectTrainerByIdx(idx, fromSync) {
   selectedTrainer = TRAINERS[idx];
   selectedTrainerIdx = idx;
   selectedTrainerMonIdx = null;
+  applyLocationDefaults(selectedTrainer);
+  renderFieldForm();
+  updateAllSlotBadges();
+  renderResult();
   renderTrainerTeam();
   renderTrainerNav();
   if (!fromSync) {
@@ -1210,6 +1265,7 @@ function loadTrainerLink() {
   selectedTrainer = TRAINERS[idx];
   selectedTrainerIdx = idx;
   selectedTrainerMonIdx = null;
+  applyLocationDefaults(selectedTrainer);
   renderTrainerTeam();
   renderTrainerNav();
 }

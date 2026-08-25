@@ -599,7 +599,10 @@ function checkImmunity(moveType, defAbilityId, defTypes, defItemEn, moveName) {
  *   field: { weather:'none'|'pluie'|'soleil'|'sable'|'neige',
  *            terrain:'none'|'electrik'|'herbu'|'psy'|'brumeux',
  *            reflect:bool, lightscreen:bool, auroraveil:bool,
- *            crit:bool, multiTarget:bool }
+ *            crit:bool, multiTarget:bool,
+ *            atkTailwind:bool, defTailwind:bool (Vent Arrière, déjà résolu
+ *              en rôle atk/def par l'appelant, double la Vitesse effective
+ *              du camp concerné pour Gyroballe/Boule Élek) }
  * }
  * Renvoie { rolls:[16 dégâts], min, max, minPct, maxPct (% des PV max),
  *           minPctCurrent, maxPctCurrent (% des PV actuels), defHp, defCurrentHp,
@@ -710,8 +713,11 @@ function computeDamage(opts) {
   // Puissance/stat variable (Nœud Herbe, Gyroballe, Éruption, etc.)
   const mechanic = MOVE_MECHANIC[move.name];
   if (mechanic) {
-    const atkSpeEff = Math.floor(applyStage(atkStats.spe, (attacker.stages || {}).spe || 0) * weatherSpeedMult(atkAbilityId, atkEffWeather));
-    const defSpeEff = Math.floor(applyStage(defStats.spe, (defender.stages || {}).spe || 0) * weatherSpeedMult(defAbilityId, defEffWeather));
+    // Vent Arrière (Tailwind) : double la Vitesse effective du camp concerné.
+    const atkTailwindMult = field.atkTailwind ? 2 : 1;
+    const defTailwindMult = field.defTailwind ? 2 : 1;
+    const atkSpeEff = Math.floor(applyStage(atkStats.spe, (attacker.stages || {}).spe || 0) * weatherSpeedMult(atkAbilityId, atkEffWeather) * atkTailwindMult);
+    const defSpeEff = Math.floor(applyStage(defStats.spe, (defender.stages || {}).spe || 0) * weatherSpeedMult(defAbilityId, defEffWeather) * defTailwindMult);
     const atkHpPct = attacker.currentHp != null ? Math.max(0, Math.min(100, 100 * attacker.currentHp / atkStats.hp)) : 100;
     const defHpPct = defender.currentHp != null ? Math.max(0, Math.min(100, 100 * defender.currentHp / defStats.hp)) : 100;
     switch (mechanic) {
