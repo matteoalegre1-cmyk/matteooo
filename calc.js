@@ -532,8 +532,7 @@ function renderMovesetForm(ms) {
   const arr = movesetArr(ms);
   el.innerHTML = `<div class="calc-moveset">
       ${arr.map((slot, i) => movesetRow(ms, slot, i)).join("")}
-    </div>
-    <p class="sub" style="margin:4px 0 0">% = dégâts min–max infligés (% des PV max de l'autre Pokémon). Le rond à gauche choisit la capacité détaillée dans les résultats.</p>`;
+    </div>`;
 }
 
 // ---------- Défauts de terrain/météo par lieu ----------
