@@ -13,7 +13,7 @@ const TYPE_CHART = {
  Poison:   { Poison:0.5, Sol:0.5, Roche:0.5, Spectre:0.5, Acier:0, Fee:2, Plante:2 },
  Sol:      { Vol:0, Poison:2, Roche:2, Acier:2, Feu:2, Electrik:2, Plante:0.5, Insecte:0.5 },
  Roche:    { Combat:0.5, Vol:2, Sol:0.5, Acier:0.5, Feu:2, Insecte:2, Glace:2 },
- Insecte:  { Combat:0.5, Vol:0.5, Poison:0.5, Spectre:0.5, Acier:0.5, Feu:0.5, Plante:2, Psy:2, Tenebres:2 },
+ Insecte:  { Combat:0.5, Vol:0.5, Poison:0.5, Spectre:0.5, Acier:0.5, Feu:0.5, Plante:2, Psy:2, Tenebres:2, Fee:0.5 },
  Spectre:  { Normal:0, Spectre:2, Tenebres:0.5, Psy:2 },
  Acier:    { Roche:2, Acier:0.5, Feu:0.5, Eau:0.5, Electrik:0.5, Glace:2, Fee:2 },
  Feu:      { Roche:0.5, Acier:2, Feu:0.5, Eau:0.5, Plante:2, Glace:2, Insecte:2, Dragon:0.5 },
