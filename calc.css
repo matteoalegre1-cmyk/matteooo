@@ -20,7 +20,29 @@
 .calc-field { width: 100%; }
 .calc-nature-row { display: flex; align-items: center; gap: 5px; }
 .calc-nature-row select { flex: 1 1 auto; }
-.calc-nature-fx { color: var(--accent); font-weight: 700; font-size: 10.5px; white-space: nowrap; flex: 0 0 auto; }
+.calc-nature-fx { display: block; color: var(--accent); font-weight: 700; font-size: 9.5px; margin-top: 2px; white-space: normal; }
+
+.calc-mon-layout { display: flex; align-items: flex-start; gap: 8px; }
+.calc-mon-compact-col {
+  flex: 0 0 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.calc-mon-compact-col input,
+.calc-mon-compact-col select {
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 10.5px;
+}
+.calc-mon-stats-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
 
 .calc-species-input { font-size: 14px; font-weight: 700; padding: 5px 8px; }
 .calc-mon-types { display: flex; gap: 4px; margin-top: 4px; align-items: center; flex-wrap: wrap; }
@@ -74,8 +96,8 @@
   padding: 9px 11px;
   text-align: center;
 }
-.calc-result-range { font-size: 17px; font-weight: 800; margin-bottom: 1px; }
-.calc-result-pct { color: var(--muted); font-size: 11.5px; }
+.calc-result-range { font-size: 22px; font-weight: 900; margin-bottom: 1px; }
+.calc-result-pct { color: var(--muted); font-size: 13px; }
 .calc-result-ko { margin-top: 4px; font-size: 11px; }
 .calc-rolls {
   display: flex;
@@ -106,6 +128,13 @@
   flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 8px;
+  min-height: 30px;
+  border-radius: 8px;
+  transition: box-shadow 0.15s, background 0.15s;
+}
+.calc-trainer-team.calc-drop-target {
+  box-shadow: 0 0 0 2px var(--accent) inset;
+  background: rgba(108,140,255,0.08);
 }
 .calc-trainer-pill {
   cursor: pointer;
@@ -119,28 +148,37 @@
   font-size: 11px;
   font-weight: 600;
 }
-.calc-trainer-pill:hover { border-color: var(--accent); }
-.calc-trainer-pill.active { border-color: var(--accent); background: rgba(108,140,255,0.18); }
+.calc-trainer-pill:hover { box-shadow: 0 0 0 1px var(--accent); }
+.calc-trainer-pill.active { box-shadow: 0 0 0 2px var(--accent); }
 .calc-trainer-pill .lvl { color: var(--muted); font-weight: 500; margin-left: 2px; }
 .calc-pill-sprite { width: 26px; height: 26px; object-fit: contain; display: block; }
+.calc-trainer-pill .calc-pill-remove {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 700;
+  margin-left: 2px;
+  padding: 0 2px;
+  border-radius: 50%;
+}
+.calc-trainer-pill .calc-pill-remove:hover { color: var(--bad); background: rgba(255,92,108,0.15); }
 
 .calc-box-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   margin-top: 4px;
   margin-bottom: 3px;
 }
 .calc-box-tile {
   cursor: pointer;
-  width: 56px;
-  height: 56px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--panel-2);
-  border: 3px solid var(--border);
-  border-radius: 8px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
   overflow: hidden;
   flex: 0 0 auto;
 }
@@ -150,7 +188,7 @@
    le Pokémon actuellement chargé dans sa Box (indépendant du vert/rouge
    du matchup). */
 .calc-box-tile.active { box-shadow: 0 0 0 3px var(--accent); }
-.calc-box-sprite { width: 50px; height: 50px; object-fit: contain; display: block; }
+.calc-box-sprite { width: 36px; height: 36px; object-fit: contain; display: block; }
 .calc-box-tile .calc-box-nosprite { font-size: 11px; color: var(--muted); font-weight: 700; }
 .calc-box-legend { font-size: 10px; color: var(--muted); margin: 2px 0 7px; line-height: 1.4; }
 .calc-box-legend summary { cursor: pointer; font-weight: 700; color: var(--text); list-style: none; }
@@ -240,11 +278,11 @@
 }
 .calc-slot-badge {
   flex: 0 0 auto;
-  min-width: 58px;
+  min-width: 70px;
   text-align: center;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 5px;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 4px 8px;
   border-radius: 5px;
   background: var(--panel);
   border: 1px solid var(--border);

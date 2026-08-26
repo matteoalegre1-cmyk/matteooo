@@ -818,6 +818,15 @@ function computeDamage(opts) {
     }
   }
 
+  // Sabotage (Knock Off) : +50% de puissance si la cible tient un objet, que
+  // celui-ci puisse effectivement être retiré ou non (mécanique officielle :
+  // le bonus de puissance s'applique dès que la cible tient un objet, même
+  // s'il ne sera pas réellement délogé, ex. Talent Ténacité côté cible).
+  if (move.name === "Sabotage" && defItem) {
+    move.power = Math.floor(move.power * 1.5);
+    notes.push(`Sabotage : puissance ×1.5 (la cible tient un objet, ${defItem}).`);
+  }
+
   // Talents qui changent le type d'une capacité Normal en un autre type
   // (famille "-ate" : Peau Céleste/Féérique/Gelée/Électrique) : la capacité
   // devient du type indiqué et gagne +20% de puissance (mécanique officielle,

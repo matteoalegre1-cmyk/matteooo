@@ -291,42 +291,44 @@ function renderMonForm(mon, side, panelExtras) {
       </div>
       ${typesRow}
     </div>
-    <div class="row">
-      <div class="calc-field">
-        <label>Niveau</label>
-        <input type="number" min="1" max="100" class="calc-level" data-side="${side}" value="${mon.level}">
-      </div>
-      <div class="calc-field">
-        <label>Nature</label>
-        <div class="calc-nature-row">
-          <select class="calc-nature" data-side="${side}">${natureOpts}</select>
+    <div class="calc-mon-layout">
+      <div class="calc-mon-compact-col">
+        <div class="calc-field">
+          <label>Niveau</label>
+          <input type="number" min="1" max="100" class="calc-level" data-side="${side}" value="${mon.level}">
+        </div>
+        <div class="calc-field">
+          <label>Nature</label>
+          <div class="calc-nature-row">
+            <select class="calc-nature" data-side="${side}">${natureOpts}</select>
+          </div>
           <span class="calc-nature-fx" id="nature-fx-${side}">${natureEffectText(mon.nature)}</span>
         </div>
-      </div>
-    </div>
-    <div class="row">
-      <div class="calc-field">
-        <label>Talent</label>
-        <div class="calc-ability-row">
-          <select class="calc-ability" data-side="${side}">${abilityOptionsForSpecies(mon.species, mon.ability)}</select>
-          <label class="calc-ability-toggle" title="Décoche si le talent n'est pas actif dans cette situation (ex : Intimidation déjà appliquée, talent annulé...)">
-            <input type="checkbox" class="calc-ability-active" data-side="${side}" ${mon.abilityActive !== false ? "checked" : ""}>
-          </label>
+        <div class="calc-field">
+          <label>Talent</label>
+          <div class="calc-ability-row">
+            <select class="calc-ability" data-side="${side}">${abilityOptionsForSpecies(mon.species, mon.ability)}</select>
+            <label class="calc-ability-toggle" title="Décoche si le talent n'est pas actif dans cette situation (ex : Intimidation déjà appliquée, talent annulé...)">
+              <input type="checkbox" class="calc-ability-active" data-side="${side}" ${mon.abilityActive !== false ? "checked" : ""}>
+            </label>
+          </div>
+        </div>
+        <div class="calc-field">
+          <label>Objet</label>
+          <input type="text" class="calc-item" data-side="${side}" list="calc-item-list" value="${mon.item}" placeholder="Aucun">
+        </div>
+        <div class="calc-field">
+          <label>Statut</label>
+          <select class="calc-status" data-side="${side}">${STATUS_OPTIONS.map(o => `<option value="${o.key}" ${o.key === mon.status ? "selected" : ""}>${o.label}</option>`).join("")}</select>
         </div>
       </div>
-      <div class="calc-field">
-        <label>Objet</label>
-        <input type="text" class="calc-item" data-side="${side}" list="calc-item-list" value="${mon.item}" placeholder="Aucun">
+      <div class="calc-mon-stats-col">
+        ${hpField(mon, side, stats)}
+        <div class="calc-field">
+          <label>IV / EV / Mod. combat / Stat finale</label>
+          ${statGrid(mon, side, stats)}
+        </div>
       </div>
-    </div>
-    <div class="calc-field">
-      <label>Statut</label>
-      <select class="calc-status" data-side="${side}">${STATUS_OPTIONS.map(o => `<option value="${o.key}" ${o.key === mon.status ? "selected" : ""}>${o.label}</option>`).join("")}</select>
-    </div>
-    ${hpField(mon, side, stats)}
-    <div class="calc-field">
-      <label>IV / EV / Mod. combat / Stat finale</label>
-      ${statGrid(mon, side, stats)}
     </div>
     ${panelExtras || ""}
   `;
@@ -668,6 +670,7 @@ function renderResultBlock(ms) {
 
 function renderResult() {
   renderMyBoxGrid();
+  renderMyTeamPills();
   const resEl = document.getElementById("calc-result");
   if (!findSpeciesByLooseName(state.attacker.species) || !findSpeciesByLooseName(state.defender.species)) {
     resEl.innerHTML = `<div class="empty-hint">Renseigne un attaquant, un défenseur et un moveset des deux côtés.</div>`;
@@ -970,26 +973,74 @@ function loadSelectedTeamLink() {
   } catch (e) { return []; }
 }
 
+function saveSelectedTeamLink(team) {
+  localStorage.setItem(TEAM_LINK_KEY, JSON.stringify(team));
+}
+
+const MAX_TEAM_SIZE = 6;
+
 function renderMyTeamPills() {
   const team = loadSelectedTeamLink();
-  if (!team.length) { myTeamEl.innerHTML = ""; return; }
-  myTeamEl.innerHTML = `<p class="sub" style="margin:0 0 6px">Ton équipe pour ce combat (Prépa Combat) — clique pour charger comme attaquant :</p>` +
-    team.map(name => {
-      const known = findSpeciesByLooseName(name);
-      const cls = "calc-trainer-pill" + (findSpeciesByLooseName(state.attacker.species) === known && known ? " active" : "");
-      const spriteUrl = known ? getSpeciesSpriteUrl(known) : null;
-      const title = known ? name : "Espèce non reconnue dans la base du calculateur";
-      const content = spriteUrl
-        ? `<img class="calc-pill-sprite" src="${spriteUrl}" alt="${name}" loading="lazy">`
-        : `${name}${known ? "" : " ⚠"}`;
-      return `<div class="${cls}" data-name="${name}" title="${title}">${content}</div>`;
-    }).join("");
+  if (!team.length) {
+    myTeamEl.innerHTML = `<p class="sub" style="margin:0">Aucun Pokémon dans l'équipe pour ce combat — ajoute-en un ci-dessus.</p>`;
+    return;
+  }
+  const ctx = getDefenderMatchupContext();
+  myTeamEl.innerHTML = team.map(name => {
+    const known = findSpeciesByLooseName(name);
+    const cls = "calc-trainer-pill" + (findSpeciesByLooseName(state.attacker.species) === known && known ? " active" : "");
+    const spriteUrl = known ? getSpeciesSpriteUrl(known) : null;
+    const { resolved, mon, moves } = buildRosterCandidateMon(name);
+    const { borderColor, bg, titleParts } = known
+      ? computeMonMatchupStyle(name, resolved, mon, moves, ctx)
+      : { borderColor: null, bg: null, titleParts: ["Espèce non reconnue dans la base du calculateur"] };
+    const style = `${borderColor ? `border-color:${borderColor};` : ""}${bg ? `background:${bg};` : ""}`;
+    const content = spriteUrl
+      ? `<img class="calc-pill-sprite" src="${spriteUrl}" alt="${name}" loading="lazy">`
+      : `${name}${known ? "" : " ⚠"}`;
+    return `<div class="${cls}" data-name="${name}" title="${titleParts.join(" — ")}" style="${style}">${content}<span class="calc-pill-remove" data-remove="${name}" title="Retirer de l'équipe">✕</span></div>`;
+  }).join("");
 }
 
 myTeamEl.addEventListener("click", (e) => {
+  const removeBtn = e.target.closest(".calc-pill-remove");
+  if (removeBtn) {
+    const team = loadSelectedTeamLink().filter(n => n !== removeBtn.dataset.remove);
+    saveSelectedTeamLink(team);
+    renderMyTeamPills();
+    return;
+  }
   const pill = e.target.closest(".calc-trainer-pill");
   if (!pill) return;
   applyAttackerSpecies(pill.dataset.name);
+});
+
+function addNameToMyTeam(raw) {
+  if (!raw) return;
+  const known = findSpeciesByLooseName(raw);
+  if (!known) return;
+  const team = loadSelectedTeamLink();
+  if (team.length >= MAX_TEAM_SIZE) return;
+  if (team.includes(known)) return;
+  team.push(known);
+  saveSelectedTeamLink(team);
+  renderMyTeamPills();
+}
+
+// ---------- Glisser-déposer un Pokémon de la Box vers l'équipe du combat ----------
+myTeamEl.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "copy";
+  myTeamEl.classList.add("calc-drop-target");
+});
+myTeamEl.addEventListener("dragleave", () => {
+  myTeamEl.classList.remove("calc-drop-target");
+});
+myTeamEl.addEventListener("drop", (e) => {
+  e.preventDefault();
+  myTeamEl.classList.remove("calc-drop-target");
+  const name = e.dataTransfer.getData("text/plain");
+  addNameToMyTeam(name);
 });
 
 // ---------- Box complète (tout le roster) avec code couleur vitesse/OHKO ----------
@@ -1091,60 +1142,95 @@ function speedBorderColor(atkSpe, defSpe) {
   return null; // plus lent : pas de bordure particulière
 }
 
-function renderMyBoxGrid() {
-  if (!myBoxEl) return;
-  const roster = loadRosterList();
-  if (!roster.length) { myBoxEl.innerHTML = ""; return; }
-
+// Contexte défenseur partagé pour le calcul du code couleur des matchups
+// (Box ET équipe de ce combat doivent afficher les mêmes couleurs).
+function getDefenderMatchupContext() {
   const defResolved = findSpeciesByLooseName(state.defender.species);
   const defMonForCalc = defResolved ? Object.assign({}, state.defender, { species: defResolved }) : null;
   const defStats = defMonForCalc ? computeStats(defMonForCalc) : null;
   const defSpe = defStats ? displayStat(state.defender, "spe", defStats, "defender") : null;
   const defMoveNames = defMonForCalc ? movesetArr("def").map(s => s.name).filter(Boolean) : [];
+  return { defMonForCalc, defSpe, defMoveNames };
+}
+
+// Calcule le code couleur (bordure vitesse + fond OHKO/counter/wall) d'un mon
+// donné face au défenseur courant. Utilisé à la fois par la Box et par la
+// ligne "équipe de ce combat", pour que la couleur reste identique quand on
+// glisse un mon de l'une vers l'autre.
+function computeMonMatchupStyle(name, resolved, mon, moves, ctx) {
+  const { defMonForCalc, defSpe, defMoveNames } = ctx;
+  let borderColor = null, bg = null;
+  const titleParts = [name];
+
+  if (resolved && defMonForCalc) {
+    const atkStats = computeStats(mon);
+    borderColor = speedBorderColor(atkStats ? atkStats.spe : null, defSpe);
+
+    const atkBest = moves.length ? bestMoveVs(mon, moves, defMonForCalc) : null;
+    const defBest = defMoveNames.length ? bestMoveVs(defMonForCalc, defMoveNames, mon) : null;
+    const atkStatus = classifyOhko(atkBest);
+    const defStatus = classifyOhko(defBest);
+    bg = tileBackground(atkStatus, defStatus, defBest);
+
+    if (atkStatus === "always") titleParts.push("OHKO garanti sur le défenseur");
+    else if (atkStatus === "maybe") titleParts.push("OHKO possible sur le défenseur");
+    if (defStatus === "always") titleParts.push("Se fait OHKO garanti");
+    else if (defStatus === "maybe") titleParts.push("Se fait OHKO possible");
+    const tanky = defStatus === "no" && !!defBest && defBest.maxPct * 3 < 100;
+    if (tanky && (atkStatus === "maybe" || atkStatus === "always")) titleParts.push("Hard Counter (encaisse large, OHKO en retour)");
+    else if (tanky && atkStatus === "no") titleParts.push("Wall (encaisse large, ne OHKO pas en retour)");
+    if (!moves.length) titleParts.push("Moveset inconnu (import Lua requis pour la couleur OHKO)");
+  } else if (!resolved) {
+    titleParts.push("non reconnu dans la base du calculateur");
+  } else if (!defMonForCalc) {
+    titleParts.push("choisis un défenseur pour voir le code couleur");
+  }
+
+  return { borderColor, bg, titleParts };
+}
+
+function renderMyBoxGrid() {
+  if (!myBoxEl) return;
+  const roster = loadRosterList();
+  if (!roster.length) { myBoxEl.innerHTML = ""; return; }
+
+  const ctx = getDefenderMatchupContext();
 
   myBoxEl.innerHTML = roster.map(name => {
     const { resolved, mon, moves } = buildRosterCandidateMon(name);
     const spriteUrl = resolved ? getSpeciesSpriteUrl(resolved) : null;
     const active = resolved && resolved === findSpeciesByLooseName(state.attacker.species) ? " active" : "";
-    let borderColor = null, bg = null;
-    const titleParts = [name];
-
-    if (resolved && defMonForCalc) {
-      const atkStats = computeStats(mon);
-      borderColor = speedBorderColor(atkStats ? atkStats.spe : null, defSpe);
-
-      const atkBest = moves.length ? bestMoveVs(mon, moves, defMonForCalc) : null;
-      const defBest = defMoveNames.length ? bestMoveVs(defMonForCalc, defMoveNames, mon) : null;
-      const atkStatus = classifyOhko(atkBest);
-      const defStatus = classifyOhko(defBest);
-      bg = tileBackground(atkStatus, defStatus, defBest);
-
-      if (atkStatus === "always") titleParts.push("OHKO garanti sur le défenseur");
-      else if (atkStatus === "maybe") titleParts.push("OHKO possible sur le défenseur");
-      if (defStatus === "always") titleParts.push("Se fait OHKO garanti");
-      else if (defStatus === "maybe") titleParts.push("Se fait OHKO possible");
-      const tanky = defStatus === "no" && !!defBest && defBest.maxPct * 3 < 100;
-      if (tanky && (atkStatus === "maybe" || atkStatus === "always")) titleParts.push("Hard Counter (encaisse large, OHKO en retour)");
-      else if (tanky && atkStatus === "no") titleParts.push("Wall (encaisse large, ne OHKO pas en retour)");
-      if (!moves.length) titleParts.push("Moveset inconnu (import Lua requis pour la couleur OHKO)");
-    } else if (!resolved) {
-      titleParts.push("non reconnu dans la base du calculateur");
-    } else if (!defMonForCalc) {
-      titleParts.push("choisis un défenseur pour voir le code couleur");
-    }
+    const { borderColor, bg, titleParts } = computeMonMatchupStyle(name, resolved, mon, moves, ctx);
 
     const style = `${borderColor ? `border-color:${borderColor};` : ""}${bg ? `background:${bg};` : ""}`;
     const content = spriteUrl
       ? `<img class="calc-box-sprite" src="${spriteUrl}" alt="${name}" loading="lazy">`
       : `<span class="calc-box-nosprite">?</span>`;
-    return `<div class="calc-box-tile${active}" data-name="${name}" title="${titleParts.join(" — ")}" style="${style}">${content}</div>`;
+    return `<div class="calc-box-tile${active}" data-name="${name}" draggable="true" title="${titleParts.join(" — ")}" style="${style}">${content}</div>`;
   }).join("");
 }
+
+let myBoxWasDragging = false;
 
 myBoxEl.addEventListener("click", (e) => {
   const tile = e.target.closest(".calc-box-tile");
   if (!tile) return;
+  if (myBoxWasDragging) { myBoxWasDragging = false; return; }
   applyAttackerSpecies(tile.dataset.name);
+});
+
+myBoxEl.addEventListener("dragstart", (e) => {
+  const tile = e.target.closest(".calc-box-tile");
+  if (!tile) return;
+  myBoxWasDragging = true;
+  e.dataTransfer.setData("text/plain", tile.dataset.name);
+  e.dataTransfer.effectAllowed = "copy";
+});
+
+myBoxEl.addEventListener("dragend", () => {
+  // Laisse le temps au "click" éventuel (qui suit un drag court) de voir le flag
+  // avant qu'on le réinitialise, sans bloquer les clics simples suivants.
+  setTimeout(() => { myBoxWasDragging = false; }, 0);
 });
 
 // ---------- Choisir le défenseur depuis un dresseur adverse ----------

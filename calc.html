@@ -19,7 +19,16 @@
   <div class="calc-layout">
     <div class="panel calc-side" id="attacker-panel">
       <h2>Attaquant</h2>
-      <div id="calc-my-team" class="calc-trainer-team"></div>
+      <div class="calc-field">
+        <label>Moveset</label>
+        <div id="attacker-moveset"></div>
+      </div>
+      <div id="calc-species-resolver"></div>
+      <div class="calc-form" id="attacker-form"></div>
+      <div class="calc-field">
+        <label>Équipe pour ce combat — glisse un sprite de la Box ici, ou clique un sprite pour le charger comme attaquant</label>
+        <div id="calc-my-team" class="calc-trainer-team"></div>
+      </div>
       <div class="calc-field">
         <label>Ma Box (roster complet) — clique un sprite pour le charger comme attaquant</label>
         <div id="calc-my-box" class="calc-box-grid"></div>
@@ -33,12 +42,6 @@
             Nécessite défenseur + moveset connus (import Lua), sinon seule la bordure de vitesse s'affiche.
           </div>
         </details>
-      </div>
-      <div id="calc-species-resolver"></div>
-      <div class="calc-form" id="attacker-form"></div>
-      <div class="calc-field">
-        <label>Moveset</label>
-        <div id="attacker-moveset"></div>
       </div>
     </div>
 
@@ -63,12 +66,12 @@
         <button type="button" class="secondary" id="calc-trainer-prev">← Précédent</button>
         <button type="button" class="secondary" id="calc-trainer-next">Suivant →</button>
       </div>
-      <div id="calc-trainer-team" class="calc-trainer-team"></div>
-      <div class="calc-form" id="defender-form"></div>
       <div class="calc-field">
         <label>Moveset (rempli auto. depuis les données du dresseur)</label>
         <div id="defender-moveset"></div>
       </div>
+      <div id="calc-trainer-team" class="calc-trainer-team"></div>
+      <div class="calc-form" id="defender-form"></div>
     </div>
   </div>
 
